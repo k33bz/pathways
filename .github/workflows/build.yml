@@ -1,6 +1,6 @@
 name: build
 
-# One pipeline per supported Minecraft line: main = newest (26.3), 26.x branches = backports.
+# One pipeline per supported Minecraft line: main = newest (26.4.1), 26.x branches = backports.
 on:
   push:
     branches: [main, '26.*']
@@ -41,12 +41,12 @@ jobs:
               print("::error::no unit tests ran", file=sys.stderr)
               sys.exit(1)
           PY
-      # The sanctuary branch for this Minecraft version (main/26.2/26.1), built from source so the
+      # The sanctuary branch for this Minecraft version (main/26.3/26.2/26.1), built from source so the
       # bridge is tested against the sanctuary that ships today. Optional: if it fails to build,
       # the server test still runs pathways alone and the badge reads "not tested".
       - name: Find the sanctuary branch for this Minecraft version
         run: |
-          for b in main 26.2 26.1; do
+          for b in main 26.3 26.2 26.1; do
             v=$(curl -sf "https://raw.githubusercontent.com/k33bz/sanctuary/$b/gradle.properties" \
                 | grep -E '^minecraft_version=' | cut -d= -f2 || true)
             if [ "$v" = "$MC_VERSION" ]; then echo "SANCTUARY_REF=$b" >> "$GITHUB_ENV"; break; fi
