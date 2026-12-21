@@ -1,12 +1,15 @@
 package com.k33bz.pathways;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
+import net.minecraft.commands.CommandPermissionLevels;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -90,11 +93,11 @@ public final class PathwaysCommands {
             // What a path would grant at any (x, z), from anywhere, including the console. For
             // admins planning roads, and for CI, which has no player to stand on a path.
             // Read-only, but it reveals where sanctuary zones end, so it is op-only.
-            root.then(Commands.literal("at").requires(Commands.<CommandSourceStack>hasPermission(Commands.LEVEL_GAMEMASTERS))
-                    .then(Commands.argument("x", DoubleArgumentType.doubleArg())
-                            .then(Commands.argument("z", DoubleArgumentType.doubleArg()).executes(ctx -> {
-                                double x = DoubleArgumentType.getDouble(ctx, "x");
-                                double z = DoubleArgumentType.getDouble(ctx, "z");
+            root.then(Commands.literal("at").requires(Commands.<CommandSourceStack>hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                    .then(Commands.argument("x", DoubleArgument.doubleArg())
+                            .then(Commands.argument("z", DoubleArgument.doubleArg()).executes(ctx -> {
+                                double x = DoubleArgument.getDouble(ctx, "x");
+                                double z = DoubleArgument.getDouble(ctx, "z");
                                 PathwaysConfig cfg = cfg();
                                 double beyond = SanctuaryBridge.blocksBeyondSafe(x, z);
                                 int level = PathBoost.levelAt(cfg, x, z);
@@ -106,19 +109,19 @@ public final class PathwaysCommands {
                                 return Command.SINGLE_SUCCESS;
                             }))));
 
-            root.then(Commands.literal("toggle").requires(Commands.<CommandSourceStack>hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(ctx -> {
+            root.then(Commands.literal("toggle").requires(Commands.<CommandSourceStack>hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).executes(ctx -> {
                 cfg().enabled = !cfg().enabled;
                 ctx.getSource().sendSuccess(() -> Component.literal(
                         "[pathways] " + (cfg().enabled ? "enabled" : "disabled")), true);
                 return Command.SINGLE_SUCCESS;
             }));
 
-            root.then(Commands.literal("set").requires(Commands.<CommandSourceStack>hasPermission(Commands.LEVEL_GAMEMASTERS))
-                    .then(Commands.argument("knob", com.mojang.brigadier.arguments.StringArgumentType.word())
-                            .suggests((c, b) -> SharedSuggestionProvider.suggest(KNOBS.keySet(), b))
-                            .then(Commands.argument("value", DoubleArgumentType.doubleArg()).executes(ctx -> {
-                                String key = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "knob");
-                                double value = DoubleArgumentType.getDouble(ctx, "value");
+            root.then(Commands.literal("set").requires(Commands.<CommandSourceStack>hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                    .then(Commands.argument("knob", StringArgument.word())
+                            .suggests(SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggest(KNOBS.keySet(), b)))
+                            .then(Commands.argument("value", DoubleArgument.doubleArg()).executes(ctx -> {
+                                String key = StringArgument.getString(ctx, "knob");
+                                double value = DoubleArgument.getDouble(ctx, "value");
                                 Knob knob = KNOBS.get(key);
                                 if (knob == null) {
                                     ctx.getSource().sendFailure(Component.literal(
@@ -132,13 +135,13 @@ public final class PathwaysCommands {
                                 return Command.SINGLE_SUCCESS;
                             }))));
 
-            root.then(Commands.literal("save").requires(Commands.<CommandSourceStack>hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(ctx -> {
+            root.then(Commands.literal("save").requires(Commands.<CommandSourceStack>hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).executes(ctx -> {
                 cfg().save();
                 ctx.getSource().sendSuccess(() -> Component.literal("[pathways] config saved"), true);
                 return Command.SINGLE_SUCCESS;
             }));
 
-            root.then(Commands.literal("reload").requires(Commands.<CommandSourceStack>hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(ctx -> {
+            root.then(Commands.literal("reload").requires(Commands.<CommandSourceStack>hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).executes(ctx -> {
                 Pathways.CONFIG = PathwaysConfig.load();
                 ctx.getSource().sendSuccess(() -> Component.literal("[pathways] config reloaded"), true);
                 return Command.SINGLE_SUCCESS;

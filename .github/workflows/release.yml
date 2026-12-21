@@ -71,7 +71,7 @@ jobs:
         run: ./gradlew build
       - name: Find the sanctuary branch for this Minecraft version
         run: |
-          for b in main 26.2 26.1; do
+          for b in main 26.3 26.2 26.1; do
             v=$(curl -sf "https://raw.githubusercontent.com/k33bz/sanctuary/$b/gradle.properties" \
                 | grep -E '^minecraft_version=' | cut -d= -f2 || true)
             if [ "$v" = "$MC_VERSION" ]; then echo "SANCTUARY_REF=$b" >> "$GITHUB_ENV"; break; fi
